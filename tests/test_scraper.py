@@ -7,7 +7,8 @@ import asyncio
 
 import httpx
 
-from app.services.scraper import _clean, _client, find_url, _key_links
+from app.services import scraper
+from app.services.scraper import _get, _clean, _client, find_url, _key_links
 
 PAGE = """<html><body>
 <div id="cookie-banner">We use cookies. Accept all cookies to continue browsing.</div>
@@ -87,9 +88,43 @@ def test_ssrf_guard():
         assert asyncio.run(blocked(bad)), f'{bad} was not blocked'
 
 
+async def _endless():  # a body that never ends
+    while True:
+        yield b'x' * 65536
+
+
+async def _drip():  # one byte at a time, never finishing: httpx's per-read timeout never fires
+    while True:
+        await asyncio.sleep(0.2)
+        yield b'x'
+
+
+def _fetch_mock(body) -> tuple[str, str] | None:
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, headers={'content-type': 'text/html'}, content=body())
+    )
+
+    async def run():
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await asyncio.wait_for(_get(client, 'http://example.com/'), 5)  # 5 s: fail, don't hang
+
+    return asyncio.run(run())
+
+
+def test_get_is_bounded():
+    url, html = _fetch_mock(_endless)
+    assert url == 'http://example.com/' and len(html) == scraper.MAX_BYTES  # stops at the cap
+    original, scraper.FETCH_TIMEOUT = scraper.FETCH_TIMEOUT, 0.5
+    try:
+        assert _fetch_mock(_drip) is None  # the slow drip hits the total deadline
+    finally:
+        scraper.FETCH_TIMEOUT = original
+
+
 if __name__ == '__main__':
     test_find_url()
     test_key_links()
     test_clean()
     test_ssrf_guard()
+    test_get_is_bounded()
     print('ok')

@@ -20,6 +20,8 @@ from loguru import logger
 
 MAX_PAGES = 4  # the homepage plus up to 3 internal pages
 MAX_CHARS = 5000  # kept per page, so the prompt stays small
+MAX_BYTES = 2_000_000  # body read per page; the rest is never downloaded
+FETCH_TIMEOUT = 15  # seconds in total per page (httpx's own timeout is per read, so a slow drip never trips it)
 
 # Internal pages most likely to say what the company sells and to whom, most useful first.
 _KEY_PAGES = ('about', 'service', 'product', 'solution', 'pricing', 'industr', 'customer')
@@ -70,17 +72,30 @@ def _client() -> httpx.AsyncClient:
     # (httpx/httpcore are pinned in uv.lock; tests/test_scraper.py fails if an upgrade breaks it).
     transport._pool._network_backend = _PublicOnlyBackend()
     return httpx.AsyncClient(
-        transport=transport, follow_redirects=True, timeout=10, headers=_HEADERS
+        transport=transport, follow_redirects=True, max_redirects=5, timeout=10, headers=_HEADERS
     )
 
 
-async def _get(client: httpx.AsyncClient, url: str) -> httpx.Response | None:
+async def _get(client: httpx.AsyncClient, url: str) -> tuple[str, str] | None:
+    """(final URL, HTML) of a page, or None. Bounded to MAX_BYTES of body and FETCH_TIMEOUT seconds."""
+
+    async def fetch() -> tuple[str, str] | None:
+        async with client.stream('GET', url) as r:
+            if r.status_code != 200 or 'html' not in r.headers.get('content-type', ''):
+                return None
+            body = bytearray()
+            async for chunk in r.aiter_bytes():  # already decompressed, so a zip bomb counts in full
+                body += chunk
+                if len(body) > MAX_BYTES:
+                    break  # leaving the stream drops the connection; the rest is never downloaded
+            html = bytes(body[:MAX_BYTES]).decode(r.encoding or 'utf-8', errors='replace')
+            return str(r.url), html
+
     try:
-        r = await client.get(url)
+        return await asyncio.wait_for(fetch(), FETCH_TIMEOUT)
     except Exception as e:  # DNS failure, timeout, TLS error, blocked address
         logger.warning(f'Could not fetch {url}: {e!r}')
         return None
-    return r if r.status_code == 200 and 'html' in r.headers.get('content-type', '') else None
 
 
 def _host(url: str) -> str:
@@ -118,12 +133,12 @@ async def fetch_site_text(lead: str) -> str | None:
         home = await _get(client, url)
         if home is None:
             return None
-        links = _key_links(home.text, str(home.url))
+        links = _key_links(home[1], home[0])
         others = await asyncio.gather(*(_get(client, link) for link in links))
     seen: set[str] = set()
     parts = []
-    for page in [home, *others]:
-        if page is not None and (text := _clean(page.text, seen)):
-            parts.append(f'--- {page.url} ---\n{text}')
+    for page_url, html in filter(None, [home, *others]):
+        if text := _clean(html, seen):
+            parts.append(f'--- {page_url} ---\n{text}')
     logger.info(f'Fetched {len(parts)} page(s) for {lead!r}')
     return '\n\n'.join(parts) or None
