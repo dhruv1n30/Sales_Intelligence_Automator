@@ -64,6 +64,12 @@ db.sqlite3-journal
 db.sqlite3-wal
 db.sqlite3-shm
 
+# App database (auto-created on first start)
+sqlite.db
+sqlite.db-journal
+sqlite.db-wal
+sqlite.db-shm
+
 # Flask stuff:
 instance/
 .webassets-cache

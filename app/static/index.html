@@ -3,42 +3,291 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Sales Intelligence Automator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2A4E'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%23FFE45C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- ponytail: Google Fonts for the two typefaces; the fallbacks below keep the page fine offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-  textarea { width: 100%; height: 10rem; font: inherit; padding: .5rem; box-sizing: border-box; }
-  .row { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; flex-wrap: wrap; }
-  button { font: inherit; padding: .4rem 1.2rem; cursor: pointer; }
-  .card { border: 1px solid #ccc; border-radius: 6px; padding: .5rem 1rem; margin: 1rem 0; }
-  .card h3 { margin: .5rem 0; word-break: break-word; }
-  .badge { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; font-weight: 600; color: #fff; }
-  .yes { background: #1a7f37; }
-  .no { background: #6e7781; }
-  .err { color: #b42318; font-weight: 600; word-break: break-word; }
+  :root {
+    --fog: #E8ECF1;          /* queue column */
+    --sheet: #FFFFFF;        /* reading pane */
+    --ink: #1B2A4E;          /* titles, primary buttons */
+    --text: #2A3552;
+    --muted: #55607A;
+    --line: #D0D7E2;         /* hairlines between items */
+    --line-strong: #7F8BA5;  /* edges of inputs and buttons (3:1 on white) */
+    --marker: #FFE45C;
+    --yes: #08674D;  --yes-tint: #DCF2E9;
+    --no: #55607A;   --no-tint: #E4E8EE;
+    --bad: #B4351C;  --bad-tint: #FBE4DE;
+    --focus: #2F5BEA;
+    --ui: 'Bricolage Grotesque', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --read: 'Newsreader', Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--marker); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  body { margin: 0; background: var(--fog); color: var(--text); font: 15px/1.5 var(--ui); }
+  button, input, textarea { font: inherit; color: inherit; }
+
+  /* ---------- layout ---------- */
+  .app { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; height: 100vh; height: 100dvh; }
+  .side { display: flex; flex-direction: column; min-height: 0; }
+  .side-head { padding: 22px 20px 14px; }
+  .brand { margin: 0 0 16px; font: 700 1.125rem/1.2 var(--ui); letter-spacing: -.01em; color: var(--ink); }
+  .list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .main { min-height: 0; overflow-y: auto; background: var(--sheet); }
+  .wrap { max-width: 46rem; margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
+
+  /* ---------- buttons and inputs ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+         border: 1px solid var(--line-strong); border-radius: 8px; background: var(--sheet); color: var(--ink);
+         font-weight: 600; cursor: pointer; transition: background-color .15s; }
+  .btn:hover { background: #F1F4F9; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #2A3F72; }
+  .btn.small { min-height: 34px; padding: 0 12px; font-size: 14px; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }  /* file input lives inside the label */
+
+  .tools { margin-top: 14px; display: grid; gap: 8px; }
+  .tools input { width: 100%; min-height: 38px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--sheet); }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; min-height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: transparent;
+                color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .seg button:hover { background: rgba(255,255,255,.6); }
+  .seg button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .seg span { font-weight: 500; opacity: .75; margin-left: 4px; }
+
+  .progress { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .progress p { margin: 0; }
+  .bar { height: 4px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; width: 0; height: 100%; background: var(--ink); transition: width .3s; }
+
+  /* ---------- queue rows ---------- */
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 20px; border: 0; border-bottom: 1px solid var(--line);
+         background: transparent; text-align: left; cursor: pointer; }
+  .row:hover { background: rgba(255,255,255,.6); }
+  .row[aria-current=true] { background: var(--sheet); }  /* same white as the pane: reads as one folder tab */
+  .row:focus-visible { outline-offset: -2px; }
+  .row-main { display: grid; flex: 1; min-width: 0; }
+  .row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+               font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }  /* two lines, then an ellipsis */
+  .row-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 600; color: var(--c); }
+  .yes { --c: var(--yes); } .no { --c: var(--no); } .bad { --c: var(--bad); } .queued, .running { --c: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .no .dot, .queued .dot { background: none; box-shadow: inset 0 0 0 2px currentColor; }  /* hollow = not a match */
+  .bad .dot { border-radius: 2px; }
+  .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty { padding: 20px; font-size: 14px; color: var(--muted); }
+  .empty p { margin: 0 0 12px; overflow-wrap: anywhere; }
+
+  /* ---------- reading pane ---------- */
+  .back { display: none; margin: 12px 12px 0; }
+  .band { padding: 32px 0 28px; background: var(--tint); }
+  .band.yes { --tint: var(--yes-tint); } .band.no, .band.queued, .band.running { --tint: var(--no-tint); } .band.bad { --tint: var(--bad-tint); }
+  h2.title { margin: 0 0 16px; font: 700 clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)/1.1 var(--ui); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .title:focus { outline: none; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .meta .btn { margin-left: auto; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 12px; border-radius: 999px; background: var(--c); color: #fff; font-size: 14px; font-weight: 600; }
+  .chip .spin { width: 12px; height: 12px; }
+  .when { font-size: 13px; color: var(--muted); }
+  .reason { margin: 18px 0 0; max-width: 40rem; font: 400 1.25rem/1.55 var(--read); color: var(--ink); }
+  .body { padding-block: 12px 72px; }
+  .note { margin: 20px 0; font: 400 1.125rem/1.6 var(--read); color: var(--muted); }
+
+  .facts { margin: 0; }
+  .facts > div { display: grid; grid-template-columns: 11rem 1fr; gap: 4px 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-weight: 600; color: var(--ink); }
+  .facts dd { margin: 0; font: 400 1.125rem/1.6 var(--read); }
+  .none { color: var(--muted); font-style: italic; }
+
+  .questions { padding-top: 28px; }
+  .q-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .q-head h3 { margin: 0; font: 700 1.25rem/1.2 var(--ui); color: var(--ink); }
+  .questions ol { margin: 0; padding: 0; list-style: none; counter-reset: q; }
+  .questions li { display: grid; grid-template-columns: 28px 1fr; gap: 16px; margin-bottom: 20px; counter-increment: q; font: 400 1.1875rem/1.6 var(--read); color: var(--ink); }
+  .questions li::before { content: counter(q); display: grid; place-items: center; width: 28px; height: 28px; margin-top: 2px; border-radius: 6px;
+                          background: var(--marker); color: var(--ink); font: 700 14px/1 var(--ui); }
+
+  .errmsg { margin: 0 0 20px; padding: 14px 16px; border-radius: 8px; background: var(--bad-tint); color: #7A2412;
+            font: 13px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* ---------- add-leads form ---------- */
+  .compose { padding-block: 32px 72px; }
+  .compose h2 { margin: 0 0 8px; font: 700 clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)/1.1 var(--ui); letter-spacing: -.02em; color: var(--ink); }
+  .compose h2:focus { outline: none; }
+  .compose .hint { margin: 0 0 20px; font: 400 1.125rem/1.6 var(--read); color: var(--muted); }
+  .compose textarea { display: block; width: 100%; min-height: min(46vh, 22rem); padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 10px;
+                      background: var(--sheet); font-size: 16px; line-height: 1.6; color: var(--ink); resize: vertical; }
+  .compose textarea:disabled { background: #F3F5F9; color: var(--muted); }
+  .bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 14px; }
+  .count { flex: 1; min-width: 8rem; font-size: 14px; color: var(--muted); }
+
+  /* ---------- phones: one pane at a time ---------- */
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+    .main { display: none; }
+    body[data-view=detail] .side { display: none; }
+    body[data-view=detail] .main { display: block; }
+    .back { display: inline-flex; }
+    .band { padding-top: 20px; }
+    .facts > div { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spin, .bar i, .btn { animation: none; transition: none; }
+  }
 </style>
 </head>
-<body>
-<h1>Sales Intelligence Automator</h1>
-<label for="leads">One lead per line: a website URL or a company name.</label>
-<textarea id="leads" placeholder="https://www.example.com&#10;Acme Roofing &amp; Construction, Dallas TX"></textarea>
-<div class="row">
-  <label>Or upload a .txt/.csv (one lead per line): <input type="file" id="file" accept=".txt,.csv"></label>
-  <button id="run">Run analysis</button>
-  <span id="status" aria-live="polite"></span>
+<body data-view="list">
+<div class="app">
+  <aside class="side">
+    <div class="side-head">
+      <h1 class="brand">Sales Intelligence Automator</h1>
+      <button class="btn primary block" id="add" type="button"></button>
+      <div class="progress" id="progress" hidden>
+        <p id="progress-text" aria-live="polite"></p>
+        <div class="bar"><i id="bar"></i></div>
+      </div>
+      <div class="tools" id="tools" hidden>
+        <input type="search" id="q" placeholder="Search briefs" aria-label="Search briefs" autocomplete="off">
+        <div class="seg" role="group" aria-label="Filter by verdict">
+          <button type="button" data-f="all" aria-pressed="true">All <span></span></button>
+          <button type="button" data-f="yes" aria-pressed="false">B2B <span></span></button>
+          <button type="button" data-f="no" aria-pressed="false">Not B2B <span></span></button>
+        </div>
+      </div>
+    </div>
+    <ul class="list" id="list" aria-label="Briefs"><li class="empty">Loading briefs…</li></ul>
+  </aside>
+
+  <main class="main" id="main">
+    <button class="btn small back" id="back" type="button"></button>
+
+    <section id="composer" class="wrap compose" aria-labelledby="composer-title" hidden>
+      <h2 id="composer-title" tabindex="-1">Add leads</h2>
+      <p class="hint" id="hint">One lead per line. Use a website address, a company name with its city, or both.</p>
+      <textarea id="leads" aria-labelledby="composer-title" aria-describedby="hint" spellcheck="false"
+        placeholder="https://www.example.com&#10;Acme Roofing &amp; Construction, Dallas TX"></textarea>
+      <div class="bar-row">
+        <label class="btn"><span id="upload-ic"></span>Upload .txt or .csv<input class="sr" id="file" type="file" accept=".txt,.csv"></label>
+        <span class="count" id="count"></span>
+        <button class="btn primary" id="run" type="button" disabled>Analyze leads</button>
+      </div>
+    </section>
+
+    <article id="brief" hidden></article>
+  </main>
 </div>
-<div id="results"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
+const list = $('list');
 
-// All LLM output goes in via textContent (never innerHTML): it is untrusted web-derived text.
-function el(tag, text, cls) {
+const NEW = null; // `selected` while the Add-leads form is open
+const NOT_FOUND = 'Not found in sources';
+const FIELDS = [
+  ['Company overview', 'company_overview'],
+  ['Core product or service', 'core_product_or_service'],
+  ['Target customer', 'target_customer'],
+];
+const TAG = { yes: 'B2B', no: 'Not B2B', bad: 'Failed', queued: 'Queued', running: 'Researching' };
+const CHIP = { yes: 'B2B lead', no: 'Not a B2B lead', bad: 'Analysis failed', queued: 'Queued', running: 'Researching' };
+const ICON = {
+  plus: 'M12 5v14M5 12h14',
+  back: 'M15 18l-6-6 6-6',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
+};
+
+// Everything from the API is LLM output derived from web pages, so it is untrusted: h() only ever
+// adds strings as text nodes, never as HTML.
+function h(tag, attrs, ...kids) {
   const n = document.createElement(tag);
-  if (text != null) n.textContent = text;
-  if (cls) n.className = cls;
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else if (v === true) n.setAttribute(k, '');
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  n.append(...kids.flat().filter(Boolean));
   return n;
 }
+function icon(path) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'ic');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', path);
+  svg.append(p);
+  return svg;
+}
 
+/* ---------- state ---------- */
+let saved = [];       // briefs stored in sqlite.db, newest first
+let batch = [];       // leads from the current/last run: queued, running, failed, or not confirmed saved
+let selected = NEW;   // key of the open row (see keyOf), or NEW
+let running = false;
+let loadError = null;
+let filter = 'all';
+let query = '';
+
+const keyOf = (r) => (r.status === 'error' ? '!' : '') + r.lead; // a failed re-run must not collide with the saved brief
+const kind = (r) =>
+  r.status === 'success' ? (r.brief.is_b2b_lead ? 'yes' : 'no') : r.status === 'error' ? 'bad' : r.status;
+const rows = () => {
+  const live = new Set(batch.filter((r) => r.status !== 'error').map((r) => r.lead));
+  return [...batch, ...saved.filter((s) => !live.has(s.lead))];
+};
+const narrow = () => matchMedia('(max-width: 820px)').matches;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function when(r) {
+  if (r.status !== 'success') return '';
+  if (!r.updated_at) return running ? 'Just now' : 'Could not confirm it was saved';
+  const d = new Date(r.updated_at.replace(' ', 'T') + 'Z'); // stored as UTC
+  return isNaN(d) ? r.updated_at : 'Saved ' + d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+const briefText = (r) =>
+  [
+    r.lead,
+    `B2B lead: ${r.brief.is_b2b_lead ? 'Yes' : 'No'}. ${r.brief.qualification_reason}`,
+    '',
+    ...FIELDS.map(([label, key]) => `${label}: ${r.brief[key] || NOT_FOUND}`),
+    '',
+    'Questions to ask:',
+    ...r.brief.sales_questions.map((q, i) => `${i + 1}. ${q}`),
+  ].join('\n');
+
+async function copy(btn, text) {
+  const label = btn.querySelector('span');
+  const before = label.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = 'Copied';
+  } catch {
+    label.textContent = 'Copy failed'; // clipboard needs https or localhost
+  }
+  setTimeout(() => (label.textContent = before), 1500);
+}
+const copyBtn = (text, get) =>
+  h('button', { class: 'btn small', type: 'button', onclick: (e) => copy(e.currentTarget, get()) },
+    icon(ICON.copy), h('span', { 'aria-live': 'polite' }, text));
+
+/* ---------- API ---------- */
 async function analyze(lead) {
   try {
     const r = await fetch('/api/v1/analyze', {
@@ -46,58 +295,226 @@ async function analyze(lead) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ leads: [lead] }),
     });
-    if (!r.ok) return { lead, status: 'error', error: `HTTP ${r.status}: ${await r.text()}` };
+    if (!r.ok) return { status: 'error', error: `HTTP ${r.status}: ${await r.text()}` };
     return (await r.json())[0];
   } catch (e) {
-    return { lead, status: 'error', error: String(e) };
+    return { status: 'error', error: String(e) };
   }
 }
 
-function card({ lead, status, brief, error }) {
-  const c = el('section', null, 'card');
-  c.append(el('h3', lead));
-  if (status === 'error') {
-    c.append(el('p', error, 'err'));
-    return c;
+async function loadSaved() {
+  try {
+    const r = await fetch('/api/v1/results');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    saved = (await r.json()).map((s) => ({ ...s, status: 'success' }));
+    loadError = null;
+  } catch (e) {
+    loadError = String(e);
   }
-  c.append(el('span', brief.is_b2b_lead ? 'B2B lead: Yes' : 'B2B lead: No', 'badge ' + (brief.is_b2b_lead ? 'yes' : 'no')));
-  c.append(el('p', brief.qualification_reason));
-  for (const [label, key] of [
-    ['Company overview', 'company_overview'],
-    ['Core product / service', 'core_product_or_service'],
-    ['Target customer', 'target_customer'],
-  ]) {
-    const p = el('p');
-    p.append(el('strong', label + ': '), brief[key] ?? 'Not found in sources');
-    c.append(p);
-  }
-  c.append(el('strong', 'Sales questions'));
-  const ol = el('ol');
-  brief.sales_questions.forEach((q) => ol.append(el('li', q)));
-  c.append(ol);
-  return c;
 }
 
+/* ---------- queue (left) ---------- */
+const matches = (r, q) =>
+  !q || [r.lead, r.brief.company_overview, r.brief.core_product_or_service, r.brief.target_customer].join(' ').toLowerCase().includes(q);
+
+function row(r) {
+  const k = kind(r), b = r.brief;
+  const sub =
+    r.status === 'success' ? b.core_product_or_service || b.company_overview || 'No details found'
+    : r.status === 'error' ? r.error
+    : r.status === 'running' ? 'Searching the web…'
+    : 'Waiting for its turn';
+  return h('li', null,
+    h('button', { class: 'row', type: 'button', 'data-key': keyOf(r), 'aria-current': String(keyOf(r) === selected), onclick: () => select(keyOf(r)) },
+      h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, r.lead), h('span', { class: 'row-sub' }, sub)),
+      h('span', { class: 'tag ' + k }, k === 'running' ? h('i', { class: 'spin' }) : h('i', { class: 'dot' }), TAG[k])));
+}
+
+function renderList() {
+  const focused = document.activeElement?.closest?.('.row')?.dataset.key; // keep keyboard focus across re-renders
+  const all = rows();
+  const briefs = all.filter((r) => r.status === 'success');
+  const n = { all: briefs.length, yes: briefs.filter((r) => r.brief.is_b2b_lead).length };
+  n.no = n.all - n.yes;
+  for (const b of document.querySelectorAll('.seg button')) {
+    b.querySelector('span').textContent = n[b.dataset.f];
+    b.setAttribute('aria-pressed', String(b.dataset.f === filter));
+  }
+  $('tools').hidden = !n.all;
+
+  const q = query.trim().toLowerCase();
+  // Transient rows (queued, running, failed) are never filtered out.
+  const shown = all.filter((r) => r.status !== 'success' || (matches(r, q) && (filter === 'all' || (filter === 'yes') === r.brief.is_b2b_lead)));
+  const items = shown.map(row);
+  if (loadError) {
+    items.unshift(h('li', { class: 'empty' }, h('p', null, 'Could not load saved briefs: ' + loadError),
+      h('button', { class: 'btn small', type: 'button', onclick: async () => { await loadSaved(); renderAll(); } }, 'Try again')));
+  } else if (!all.length) {
+    items.push(h('li', { class: 'empty' }, h('p', null, 'No briefs yet. Each lead you analyze is saved here.')));
+  } else if (briefs.length && !shown.some((r) => r.status === 'success')) { // failed/running rows may still be pinned above this
+    items.push(h('li', { class: 'empty' }, h('p', null, 'No briefs match.'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { query = ''; filter = 'all'; $('q').value = ''; renderList(); } }, 'Clear search and filter')));
+  }
+  list.replaceChildren(...items);
+  if (focused) [...list.querySelectorAll('.row')].find((b) => b.dataset.key === focused)?.focus();
+}
+
+/* ---------- reading pane (right) ---------- */
+const facts = (b) =>
+  h('dl', { class: 'facts' }, FIELDS.map(([label, key]) =>
+    h('div', null, h('dt', null, label), h('dd', null, b[key] || h('span', { class: 'none' }, NOT_FOUND)))));
+
+const questions = (b) =>
+  h('section', { class: 'questions' },
+    h('div', { class: 'q-head' }, h('h3', null, 'Questions to ask'),
+      copyBtn('Copy questions', () => b.sales_questions.map((q, i) => `${i + 1}. ${q}`).join('\n'))),
+    h('ol', null, b.sales_questions.map((q) => h('li', null, q))));
+
+const failure = (r) => [
+  h('p', { class: 'note' },
+    /429|RESOURCE_EXHAUSTED/i.test(r.error)
+      ? 'The API quota or rate limit was hit. Nothing was saved. Wait a minute, then try again.'
+      : 'Nothing was saved for this lead. Try again. If it keeps failing, the message below says why.'),
+  h('pre', { class: 'errmsg' }, r.error),
+  h('button', { class: 'btn primary', type: 'button', disabled: running, onclick: () => { selected = r.lead; run([r.lead]); } }, 'Try again'),
+];
+
+function pane(r) {
+  const k = kind(r), b = r.brief;
+  const body =
+    b ? [facts(b), questions(b)]
+    : k === 'bad' ? failure(r)
+    : h('p', { class: 'note' }, k === 'running' ? 'Searching the web and writing the brief.' : 'Waiting for the leads before it to finish.');
+  return [
+    h('header', { class: 'band ' + k }, h('div', { class: 'wrap' },
+      h('h2', { class: 'title', id: 'pane-title', tabindex: '-1' }, r.lead),
+      h('div', { class: 'meta' },
+        h('span', { class: 'chip ' + k }, k === 'running' ? h('i', { class: 'spin' }) : null, CHIP[k]),
+        h('span', { class: 'when' }, when(r)),
+        b ? copyBtn('Copy brief', () => briefText(r)) : null),
+      b ? h('p', { class: 'reason' }, b.qualification_reason) : null)),
+    h('div', { class: 'wrap body' }, body),
+  ];
+}
+
+function renderPane() {
+  const r = selected === NEW ? null : rows().find((x) => keyOf(x) === selected);
+  if (!r) selected = NEW; // the open row went away (e.g. a new run started)
+  $('composer').hidden = !!r;
+  $('brief').hidden = !r;
+  if (r) $('brief').replaceChildren(...pane(r));
+}
+
+function renderAll() {
+  renderPane();
+  renderList();
+}
+
+function select(key) {
+  selected = key;
+  document.body.dataset.view = 'detail';
+  renderPane();
+  for (const b of list.querySelectorAll('.row')) b.setAttribute('aria-current', String(b.dataset.key === selected));
+  $('main').scrollTop = 0;
+  if (narrow()) $(selected === NEW ? 'composer-title' : 'pane-title').focus(); // the pane just replaced the list
+}
+
+/* ---------- add leads ---------- */
+function parse() {
+  const raw = $('leads').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const leads = [...new Set(raw)];
+  return { leads, dupes: raw.length - leads.length };
+}
+
+function updateComposer() {
+  const { leads, dupes } = parse();
+  const n = leads.length;
+  $('count').textContent = n ? plural(n, 'lead') + (dupes ? `, ${plural(dupes, 'duplicate')} ignored` : '') : 'No leads yet';
+  $('run').textContent = running ? 'Analyzing…' : n ? `Analyze ${plural(n, 'lead')}` : 'Analyze leads';
+  $('run').disabled = running || !n;
+  $('leads').disabled = running;
+}
+
+function setProgress(text, done, total) {
+  $('progress').hidden = false;
+  $('progress-text').textContent = text;
+  $('bar').style.width = `${(100 * done) / total}%`;
+}
+
+async function run(leads) {
+  if (running || !leads.length) return;
+  running = true;
+  batch = leads.map((lead) => ({ lead, status: 'queued' }));
+  updateComposer();
+  renderAll();
+  let landed = selected !== NEW; // someone already reading a brief is not pulled away from it
+
+  for (const [i, r] of batch.entries()) {
+    r.status = 'running';
+    setProgress(`Analyzing ${i + 1} of ${leads.length}…`, i, leads.length);
+    renderList();
+    if (selected === keyOf(r)) renderPane();
+
+    const was = selected === keyOf(r);
+    Object.assign(r, await analyze(r.lead));
+    if (was) selected = keyOf(r); // a failed row gets a new key
+    renderList();
+    if (!landed && selected === NEW) select(keyOf(r)); // first result opens by itself
+    else if (selected === keyOf(r)) renderPane();
+    landed = true;
+  }
+
+  await loadSaved();
+  const savedLeads = new Set(saved.map((s) => s.lead));
+  // Successful briefs now come from `saved`; keep only failures and anything not confirmed saved.
+  batch = batch.filter((r) => r.status === 'error' || !savedLeads.has(r.lead));
+  const failed = batch.filter((r) => r.status === 'error');
+  $('leads').value = failed.map((r) => r.lead).join('\n'); // failed leads stay in the box, ready to run again
+  running = false;
+  setProgress(`Done: ${plural(leads.length - failed.length, 'brief')} ready` + (failed.length ? `, ${failed.length} failed.` : '.'), 1, 1);
+  updateComposer();
+  renderAll();
+}
+
+/* ---------- wiring ---------- */
+$('add').append(icon(ICON.plus), 'Add leads');
+$('add').addEventListener('click', () => { select(NEW); if (!narrow()) $('leads').focus(); });
+$('back').append(icon(ICON.back), 'Back to leads');
+$('back').addEventListener('click', () => {
+  document.body.dataset.view = 'list';
+  (list.querySelector('[aria-current=true]') ?? $('add')).focus();
+});
+$('upload-ic').replaceWith(icon(ICON.upload));
+$('leads').addEventListener('input', updateComposer);
+$('run').addEventListener('click', () => run(parse().leads));
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
-  if (f) $('leads').value = (await f.text()).trim();
+  if (f) {
+    $('leads').value = (await f.text()).trim();
+    updateComposer();
+  }
+  e.target.value = ''; // lets the same file be chosen again
+});
+$('q').addEventListener('input', (e) => { query = e.target.value; renderList(); });
+document.querySelector('.seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { filter = b.dataset.f; renderList(); }
+});
+list.addEventListener('keydown', (e) => { // arrow keys step through the queue and open each brief
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  const rowsEls = [...list.querySelectorAll('.row')];
+  const next = rowsEls[rowsEls.indexOf(document.activeElement) + step];
+  if (next) { e.preventDefault(); next.focus(); next.click(); }
 });
 
-$('run').addEventListener('click', async () => {
-  const leads = [...new Set($('leads').value.split('\n').map((s) => s.trim()).filter(Boolean))];
-  if (!leads.length) {
-    $('status').textContent = 'Enter at least one lead.';
-    return;
-  }
-  $('run').disabled = true;
-  $('results').replaceChildren();
-  for (const [i, lead] of leads.entries()) {
-    $('status').textContent = `Analyzing ${i + 1} of ${leads.length}…`;
-    $('results').append(card(await analyze(lead)));
-  }
-  $('status').textContent = `Done: ${leads.length} lead(s).`;
-  $('run').disabled = false;
-});
+(async () => {
+  await loadSaved();
+  selected = saved[0]?.lead ?? NEW;
+  document.body.dataset.view = selected === NEW ? 'detail' : 'list';
+  updateComposer();
+  renderAll();
+})();
 </script>
 </body>
 </html>
