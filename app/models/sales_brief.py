@@ -30,6 +30,12 @@ class SalesBrief(BaseModel):
     )
 
 
+class SavedBrief(BaseModel):
+    lead: str
+    brief: SalesBrief
+    updated_at: str = Field(description='UTC time the brief was saved, YYYY-MM-DD HH:MM:SS.')
+
+
 class LeadResult(BaseModel):
     lead: str
     status: Literal['success', 'error']

@@ -5,13 +5,15 @@ from loguru import logger
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.services import storage
 from app.core.config import settings
 from app.api.v1.router import router
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logger.info(f'{settings.APP_NAME} started')
+    storage.init_db()  # creates sqlite.db on first start
+    logger.info(f'{settings.APP_NAME} started (db: {settings.DB_PATH})')
     yield
     logger.info(f'{settings.APP_NAME} shutting down')
 

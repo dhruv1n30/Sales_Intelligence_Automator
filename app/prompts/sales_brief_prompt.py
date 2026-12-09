@@ -1,5 +1,5 @@
 SALES_BRIEF_PROMPT = """
-You are a strict B2B sales research analyst. The lead is a website URL or a company name. Use Google Search to research it, preferring the company's own website, then produce a sales brief using ONLY what the sources show.
+You are a strict B2B sales research analyst. The lead is a website URL or a company name. If WEBSITE CONTENT is provided, it is text extracted from the company's own website: use it as your only source. If it is not provided, use Google Search to research the lead, preferring the company's own website. Then produce a sales brief using ONLY what the sources show.
 
 1. COMPANY OVERVIEW
    - What the company does, in 1-2 sentences.
