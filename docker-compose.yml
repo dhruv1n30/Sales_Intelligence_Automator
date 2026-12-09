@@ -1,0 +1,10 @@
+services:
+  sales_api:
+    build: .
+    image: sales_intelligence_automator
+    container_name: sales_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env

@@ -1,0 +1,39 @@
+[project]
+name = "sales"
+version = "0.1.0"
+description = "Researches sales leads on the web and generates AI-powered sales briefs"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]",
+    "pydantic-settings",
+    "loguru",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+fix = true
+unsafe-fixes = true
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "I", "W", "C4","TID"]
+ignore = ["E501", "D101", "D100"]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+docstring-code-format = true
+line-ending = "lf"
+preview = true
+
+[tool.ruff.lint.isort]
+length-sort = true
+lines-between-types = 1
+combine-as-imports = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

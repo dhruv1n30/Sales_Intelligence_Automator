@@ -1,0 +1,35 @@
+from typing import Literal
+
+from pydantic import Field, BaseModel
+
+
+class AnalyzeRequest(BaseModel):
+    leads: list[str] = Field(
+        min_length=1, description='Website URLs or company names, one lead per entry.'
+    )
+
+
+class SalesBrief(BaseModel):
+    company_overview: str | None = Field(None, description='What the company does.')
+    core_product_or_service: str | None = Field(
+        None, description='The main product or service the company sells.'
+    )
+    target_customer: str | None = Field(
+        None, description='Who the company sells to (homeowners, businesses, ...).'
+    )
+    is_b2b_lead: bool = Field(
+        description='True only if the content shows the company sells to other businesses.'
+    )
+    qualification_reason: str = Field(
+        description='One sentence of evidence behind the B2B decision.'
+    )
+    sales_questions: list[str] = Field(
+        description='Exactly three specific discovery questions for a sales rep.'
+    )
+
+
+class LeadResult(BaseModel):
+    lead: str
+    status: Literal['success', 'error']
+    brief: SalesBrief | None = None
+    error: str | None = None
