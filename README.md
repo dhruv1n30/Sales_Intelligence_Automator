@@ -11,7 +11,7 @@ app/
 │   ├── router.py              # v1 router, mounted at /api/v1
 │   └── endpoints/
 │       ├── leads.py           # POST /api/v1/analyze (research + save)
-│       └── results.py         # GET  /api/v1/results (read saved briefs)
+│       └── results.py         # GET  /api/v1/results (a page of saved briefs, with search + filter)
 ├── core/config.py             # settings loaded from .env
 ├── models/sales_brief.py      # request/response models + the LLM output schema (SalesBrief)
 ├── prompts/sales_brief_prompt.py
@@ -70,14 +70,14 @@ The page has two panes: a queue of leads on the left (newest first, each with a 
 2. Click **Analyze N leads**. Leads are processed one at a time. Each shows as Queued, then Researching, then its verdict in the queue, with a progress line like `Analyzing 3 of 15…`. The first finished brief opens by itself; you can read finished briefs while the rest run.
 3. A brief opens under a band coloured by the verdict (green B2B, grey not B2B). It shows the one-sentence reason, company overview, core product or service, target customer, and the three **Questions to ask**. A field the sources did not support shows "Not found in sources". **Copy brief** and **Copy questions** put the text on the clipboard.
 4. A lead that fails (for example `429 RESOURCE_EXHAUSTED` when the quota is used up) stays at the top of the queue as **Failed**, its pane shows the error and a **Try again** button, and the lead stays in the box so you can run it again. Failures are not stored.
-5. The queue is read from `sqlite.db`, so it is still there after a page refresh or restart. Use the search box and the All / B2B / Not B2B filter to narrow it. Re-running a lead replaces its previous brief.
+5. The queue is read from `sqlite.db`, so it is still there after a page refresh or restart. It shows 10 briefs at a time; use **Previous** / **Next** under the list (it reads like `11–20 of 35`). The search box and the All / B2B / Not B2B filter run on the server, so they cover every saved brief and not just the page on screen, and they take you back to page 1. A brief you have open stays open while you page. The three counts always cover all saved briefs and refresh when a run finishes. Re-running a lead replaces its previous brief.
 
 ## API
 
 | Method and path | What it does |
 |---|---|
 | `POST /api/v1/analyze` | Body `{"leads": ["...", "..."]}`. Researches each lead, saves each successful brief, returns one `{lead, status, brief, error}` per lead |
-| `GET /api/v1/results` | Every saved brief as `{lead, brief, updated_at}`, newest first |
+| `GET /api/v1/results` | One page of saved briefs, newest first. Query: `limit` (1–500, default 10), `skip` (briefs to skip before the page starts, default 0), `q` (case-insensitive text in the lead, overview, product or customer), `b2b` (`true` or `false`). Returns `{items: [{lead, brief, updated_at}], total, saved, b2b}`: `total` counts the briefs matching `q` and `b2b` (what the pages split up); `saved` and `b2b` count all briefs and the B2B ones, ignoring the filters |
 | `GET /health` | Liveness check |
 
 ## Storage
@@ -106,11 +106,12 @@ sqlite3 sqlite.db "SELECT lead, json_extract(brief, '$.is_b2b_lead') FROM briefs
 
 **Limitations.**
 - Free-tier quotas apply. When one is exceeded the lead comes back as `429 RESOURCE_EXHAUSTED`. Calls run one at a time (`Semaphore(1)`) and the error code is shown per lead.
-- The scraper reads static HTML only. JS-rendered sites, sites that block bots, parked domains (one of the assignment URLs is just a JavaScript redirect) and unreachable sites give no text and fall back as described above. It reads at most 4 pages with a 10 s timeout each, and picks pages by URL keywords, so a site with unusual page names can miss its services page.
+- The scraper reads static HTML only. JS-rendered sites, sites that block bots, parked domains (one of the assignment URLs is just a JavaScript redirect) and unreachable sites give no text and fall back as described above. It reads at most 4 pages, each capped at 2 MB of body and 15 s in total with at most 5 redirects (so a huge or endlessly slow page cannot tie up the server), and picks pages by URL keywords, so a site with unusual page names can miss its services page.
 - Name-only leads cannot be researched on a free-tier key (no Google Search grounding). Give the app a website URL for a reliable result.
 - The URL in a lead is trusted. If a line names one company but carries another company's URL (`Acme Roofing, Dallas TX - piedmontmoving.com`), the brief describes the website and is saved under the line as typed. I tried a prompt rule to flag the mismatch and the model did not apply it, so it is not claimed as a safeguard. Checking the name against the page title in code is the fix.
 - Strictness comes from the prompt (no guessing, null when unsupported, mixed evidence means not B2B) plus schema validation. There is no labelled test set yet, and the pages behind an answer are not returned or stored, so answers cannot be audited from the UI.
 - Lead names, URLs and the fetched page text are sent to Google's API.
+- **There is no authentication.** The web UI and the `/api/v1` endpoints are open to anyone who can reach the port: a caller can read or overwrite saved briefs, spend your Gemini quota, and make the server fetch public URLs. Run it on localhost or behind a gateway, and add an API-key dependency to the `analyze` and `results` routers before exposing it. Note that `docker compose` publishes port 8000 on all interfaces; use `127.0.0.1:8000:8000` in `docker-compose.yml` to keep it local.
 - The fetcher only connects to public IP addresses, so a lead cannot be used to probe the host's network: each hostname is resolved once, every address is checked, and the connection is made to that exact IP (redirects included), which also rules out DNS rebinding. Private, loopback and link-local addresses are refused.
 
 ## Design notes

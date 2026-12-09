@@ -36,6 +36,13 @@ class SavedBrief(BaseModel):
     updated_at: str = Field(description='UTC time the brief was saved, YYYY-MM-DD HH:MM:SS.')
 
 
+class ResultsPage(BaseModel):
+    items: list[SavedBrief]
+    total: int = Field(description='Briefs matching the q and b2b filters: what the pages split up.')
+    saved: int = Field(description='All saved briefs, ignoring the filters.')
+    b2b: int = Field(description='Saved briefs that are B2B leads, ignoring the filters.')
+
+
 class LeadResult(BaseModel):
     lead: str
     status: Literal['success', 'error']
