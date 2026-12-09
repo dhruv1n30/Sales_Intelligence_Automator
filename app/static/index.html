@@ -90,6 +90,8 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .empty { padding: 20px; font-size: 14px; color: var(--muted); }
   .empty p { margin: 0 0 12px; overflow-wrap: anywhere; }
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 20px; border-top: 1px solid var(--line);
+           font-size: 13px; color: var(--muted); }
 
   /* ---------- reading pane ---------- */
   .back { display: none; margin: 12px 12px 0; }
@@ -169,6 +171,11 @@
       </div>
     </div>
     <ul class="list" id="list" aria-label="Briefs"><li class="empty">Loading briefs…</li></ul>
+    <nav class="pager" id="pager" aria-label="Brief pages" hidden>
+      <button class="btn small" id="prev" type="button">Previous</button>
+      <span id="range" aria-live="polite"></span>
+      <button class="btn small" id="next" type="button">Next</button>
+    </nav>
   </aside>
 
   <main class="main" id="main">
@@ -236,9 +243,14 @@ function icon(path) {
 }
 
 /* ---------- state ---------- */
-let saved = [];       // briefs stored in sqlite.db, newest first
+const PAGE = 10;      // briefs per page
+const MAX_PAGE = 500; // the API's largest page
+let saved = [];       // the current page of briefs stored in sqlite.db, newest first
+let stats = { total: 0, saved: 0, b2b: 0 }; // from the same response: matches of search + filter, all briefs, B2B briefs
+let page = 0;         // 0-based
 let batch = [];       // leads from the current/last run: queued, running, failed, or not confirmed saved
 let selected = NEW;   // key of the open row (see keyOf), or NEW
+let open = null;      // the brief last shown, so it stays open while you page to rows that do not include it
 let running = false;
 let loadError = null;
 let filter = 'all';
@@ -302,15 +314,30 @@ async function analyze(lead) {
   }
 }
 
-async function loadSaved() {
+async function fetchSaved(params) {
+  const r = await fetch('/api/v1/results?' + new URLSearchParams(params));
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+let loadSeq = 0;
+async function loadSaved() { // the current page, narrowed by the search box and the verdict filter
+  const seq = ++loadSeq; // a slow, older response must not overwrite a newer one
   try {
-    const r = await fetch('/api/v1/results');
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    saved = (await r.json()).map((s) => ({ ...s, status: 'success' }));
+    const p = await fetchSaved({ limit: PAGE, skip: page * PAGE, q: query.trim(), ...(filter !== 'all' && { b2b: filter === 'yes' }) });
+    if (seq !== loadSeq) return;
+    saved = p.items.map((s) => ({ ...s, status: 'success' }));
+    stats = { total: p.total, saved: p.saved, b2b: p.b2b };
     loadError = null;
   } catch (e) {
-    loadError = String(e);
+    if (seq === loadSeq) loadError = String(e);
   }
+}
+
+async function goTo(p) { // load page p and redraw the queue
+  page = p;
+  await loadSaved();
+  renderList();
 }
 
 /* ---------- queue (left) ---------- */
@@ -333,9 +360,7 @@ function row(r) {
 function renderList() {
   const focused = document.activeElement?.closest?.('.row')?.dataset.key; // keep keyboard focus across re-renders
   const all = rows();
-  const briefs = all.filter((r) => r.status === 'success');
-  const n = { all: briefs.length, yes: briefs.filter((r) => r.brief.is_b2b_lead).length };
-  n.no = n.all - n.yes;
+  const n = { all: stats.saved, yes: stats.b2b, no: stats.saved - stats.b2b };
   for (const b of document.querySelectorAll('.seg button')) {
     b.querySelector('span').textContent = n[b.dataset.f];
     b.setAttribute('aria-pressed', String(b.dataset.f === filter));
@@ -349,13 +374,19 @@ function renderList() {
   if (loadError) {
     items.unshift(h('li', { class: 'empty' }, h('p', null, 'Could not load saved briefs: ' + loadError),
       h('button', { class: 'btn small', type: 'button', onclick: async () => { await loadSaved(); renderAll(); } }, 'Try again')));
-  } else if (!all.length) {
+  } else if (!all.length && !q && filter === 'all') {
     items.push(h('li', { class: 'empty' }, h('p', null, 'No briefs yet. Each lead you analyze is saved here.')));
-  } else if (briefs.length && !shown.some((r) => r.status === 'success')) { // failed/running rows may still be pinned above this
+  } else if ((q || filter !== 'all') && !shown.some((r) => r.status === 'success')) { // failed/running rows may still be pinned above this
     items.push(h('li', { class: 'empty' }, h('p', null, 'No briefs match.'),
-      h('button', { class: 'btn small', type: 'button', onclick: () => { query = ''; filter = 'all'; $('q').value = ''; renderList(); } }, 'Clear search and filter')));
+      h('button', { class: 'btn small', type: 'button', onclick: () => { query = ''; filter = 'all'; $('q').value = ''; goTo(0); } }, 'Clear search and filter')));
   }
   list.replaceChildren(...items);
+
+  const pages = Math.ceil(stats.total / PAGE);
+  $('pager').hidden = pages <= 1;
+  $('range').textContent = `${page * PAGE + 1}–${Math.min((page + 1) * PAGE, stats.total)} of ${stats.total}`;
+  $('prev').disabled = page === 0;
+  $('next').disabled = page >= pages - 1;
   if (focused) [...list.querySelectorAll('.row')].find((b) => b.dataset.key === focused)?.focus();
 }
 
@@ -398,7 +429,9 @@ function pane(r) {
 }
 
 function renderPane() {
-  const r = selected === NEW ? null : rows().find((x) => keyOf(x) === selected);
+  let r = selected === NEW ? null : rows().find((x) => keyOf(x) === selected);
+  if (r) open = r;
+  else if (open?.status === 'success' && keyOf(open) === selected) r = open; // it is on a page that is not showing
   if (!r) selected = NEW; // the open row went away (e.g. a new run started)
   $('composer').hidden = !!r;
   $('brief').hidden = !r;
@@ -464,10 +497,17 @@ async function run(leads) {
     landed = true;
   }
 
-  await loadSaved();
-  const savedLeads = new Set(saved.map((s) => s.lead));
+  // The newest briefs include everything this run just stored, so one request confirms each save
+  // (the API answers "success" even when the database write failed).
+  let stored = new Map();
+  try {
+    stored = new Map((await fetchSaved({ limit: Math.min(leads.length, MAX_PAGE) })).items.map((s) => [s.lead, s]));
+  } catch { /* nothing confirmed: those rows stay in the queue, marked as unconfirmed */ }
+  for (const r of batch) if (r.status === 'success' && stored.has(r.lead)) r.updated_at = stored.get(r.lead).updated_at; // an open brief that lands on page 2+ keeps its time
+  page = 0;
+  await loadSaved(); // back to the newest page, where this run's briefs now are
   // Successful briefs now come from `saved`; keep only failures and anything not confirmed saved.
-  batch = batch.filter((r) => r.status === 'error' || !savedLeads.has(r.lead));
+  batch = batch.filter((r) => r.status === 'error' || !stored.has(r.lead));
   const failed = batch.filter((r) => r.status === 'error');
   $('leads').value = failed.map((r) => r.lead).join('\n'); // failed leads stay in the box, ready to run again
   running = false;
@@ -495,11 +535,18 @@ $('file').addEventListener('change', async (e) => {
   }
   e.target.value = ''; // lets the same file be chosen again
 });
-$('q').addEventListener('input', (e) => { query = e.target.value; renderList(); });
+let searchTimer;
+$('q').addEventListener('input', (e) => {
+  query = e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => goTo(0), 250); // every search is a request, so wait for a pause in typing
+});
 document.querySelector('.seg').addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if (b) { filter = b.dataset.f; renderList(); }
+  if (b) { filter = b.dataset.f; goTo(0); }
 });
+$('prev').addEventListener('click', () => { goTo(page - 1); list.scrollTop = 0; });
+$('next').addEventListener('click', () => { goTo(page + 1); list.scrollTop = 0; });
 list.addEventListener('keydown', (e) => { // arrow keys step through the queue and open each brief
   const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (!step) return;

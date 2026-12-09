@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import closing
 
 from app.core.config import settings
-from app.models.sales_brief import SalesBrief, SavedBrief
+from app.models.sales_brief import SalesBrief, SavedBrief, ResultsPage
 
 # One row per lead; re-analyzing a lead overwrites its brief.
 # ponytail: brief is a JSON blob (query with json_extract(brief, '$.is_b2b_lead')). Add real
@@ -39,12 +39,40 @@ def save(lead: str, brief: SalesBrief) -> None:
         )
 
 
-def list_saved() -> list[SavedBrief]:
+# Text the search box looks in: the lead as typed plus the three descriptive fields.
+_SEARCH_TEXT = (
+    "lower(lead || ' ' || coalesce(json_extract(brief, '$.company_overview'), '')"
+    " || ' ' || coalesce(json_extract(brief, '$.core_product_or_service'), '')"
+    " || ' ' || coalesce(json_extract(brief, '$.target_customer'), ''))"
+)
+
+
+def list_saved(limit: int, skip: int, q: str = '', b2b: bool | None = None) -> ResultsPage:
+    """One page of briefs, newest first, optionally narrowed by a search text and a B2B verdict."""
+    where, args = [], []
+    if q:
+        where.append(f'instr({_SEARCH_TEXT}, ?) > 0')  # instr, not LIKE: '%' and '_' stay literal
+        args.append(q.lower())
+    if b2b is not None:
+        where.append("json_extract(brief, '$.is_b2b_lead') = ?")  # JSON true/false come back as 1/0
+        args.append(int(b2b))
+    clause = f'WHERE {" AND ".join(where)}' if where else ''
     with closing(_connect()) as db:
+        total = db.execute(f'SELECT COUNT(*) FROM briefs {clause}', args).fetchone()[0]
         rows = db.execute(
-            'SELECT lead, brief, updated_at FROM briefs ORDER BY updated_at DESC, rowid DESC'
+            f'SELECT lead, brief, updated_at FROM briefs {clause} '
+            'ORDER BY updated_at DESC, rowid DESC LIMIT ? OFFSET ?',
+            [*args, limit, skip],  # SQL's own keyword is still OFFSET
         ).fetchall()
-    return [
-        SavedBrief(lead=lead, brief=SalesBrief.model_validate_json(brief), updated_at=updated_at)
-        for lead, brief, updated_at in rows
-    ]
+        saved, n_b2b = db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(json_extract(brief, '$.is_b2b_lead')), 0) FROM briefs"
+        ).fetchone()
+    return ResultsPage(
+        items=[
+            SavedBrief(lead=lead, brief=SalesBrief.model_validate_json(brief), updated_at=updated_at)
+            for lead, brief, updated_at in rows
+        ],
+        total=total,
+        saved=saved,
+        b2b=n_b2b,
+    )
