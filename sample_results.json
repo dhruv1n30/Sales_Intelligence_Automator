@@ -1,0 +1,247 @@
+{
+  "items": [
+    {
+      "lead": "Pacific Northwest Tree Care – Portland OR",
+      "brief": {
+        "company_overview": "Pacific Northwest Tree Care (often operating as Pacific Northwest Arborists, Inc.) is a professional tree service provider that offers tree pruning, preservation, and removal services. They serve both residential and commercial clients throughout the Portland Metro area and surrounding regions.",
+        "core_product_or_service": "Tree pruning, tree removal, hazardous tree evaluations, and emergency storm damage services.",
+        "target_customer": "Residential and commercial property owners.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company provides tree services to both residential and commercial customers, including specialized work for commercial sites.",
+        "sales_questions": [
+          "How do you currently manage tree risk assessments and maintenance scheduling for your commercial property portfolio?",
+          "Are you looking for a partner to handle recurring tree health monitoring and preventative care to avoid emergency removal costs?",
+          "What specific challenges do you face with city permitting or regulatory compliance when managing tree removal on your commercial sites?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:21:43"
+    },
+    {
+      "lead": "Maple Street Auto Repair – Madison WI",
+      "brief": {
+        "company_overview": "Maple Street Repair is an auto repair shop that provides mechanical automotive services to vehicle owners.",
+        "core_product_or_service": "Mechanical auto repair services.",
+        "target_customer": "Individual vehicle owners.",
+        "is_b2b_lead": false,
+        "qualification_reason": "Maple Street Repair is a consumer-facing auto repair shop located in Ellsworth, WI, not Madison, and there is no evidence of B2B operations.",
+        "sales_questions": [
+          "What is your current process for managing vehicle maintenance schedules for your customers?",
+          "Are you currently using any digital platforms to communicate repair estimates or status updates to vehicle owners?",
+          "How do you handle inventory management for common auto parts and supplies?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:14:01"
+    },
+    {
+      "lead": "Acme Roofing & Construction – Dallas TX",
+      "brief": {
+        "company_overview": "Acme Roof Systems (also known as Acme Construction) is a Dallas-Fort Worth based contractor providing residential and commercial roofing, as well as general construction and restoration services. They have been in operation since 1995 and specialize in roof installation, repair, and maintenance for both commercial businesses and homeowners.",
+        "core_product_or_service": "Commercial and industrial roofing services, including TPO, metal roofing, and stone-coated steel systems, alongside residential roofing and property restoration.",
+        "target_customer": "Commercial businesses, industrial facilities (warehouses, factories, power plants), property management companies, real estate agencies, and residential homeowners.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states it provides commercial and industrial roofing services for businesses, warehouses, factories, and property management companies.",
+        "sales_questions": [
+          "What specific types of commercial or industrial roofing systems are you currently prioritizing for your upcoming property maintenance or replacement projects?",
+          "How do you currently manage the insurance claim process for your storm-damaged commercial properties, and are you looking for more advocacy in that area?",
+          "With your focus on large-scale industrial facilities, what are the biggest challenges you face regarding roof longevity and energy efficiency in the North Texas climate?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:51"
+    },
+    {
+      "lead": "Blue Ridge HVAC Services – Roanoke VA",
+      "brief": {
+        "company_overview": "Blue Ridge HVAC Services is a family-owned heating and cooling contractor based in Roanoke, Virginia. They provide installation, repair, and maintenance services for HVAC systems to both residential and commercial clients.",
+        "core_product_or_service": "HVAC installation, maintenance, and repair services, including furnaces, heat pumps, and air conditioning systems.",
+        "target_customer": "Residential and commercial customers throughout Southwest Virginia.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states that it provides HVAC installation and service for both residential and commercial customers.",
+        "sales_questions": [
+          "How do you currently manage your pipeline for commercial HVAC installation projects versus residential service calls?",
+          "What specific criteria do you use when selecting HVAC equipment manufacturers for your commercial client installations?",
+          "Are you looking to expand your commercial service contract offerings in the Roanoke area, and what operational challenges are you facing in scaling that segment?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:46"
+    },
+    {
+      "lead": "Green Leaf Lawn Care – Columbus OH",
+      "brief": {
+        "company_overview": "Greenleaf Lawns LLC is a lawn care and property maintenance company based in Gahanna, Ohio, that provides services including mowing, trimming, landscaping, and snow removal.",
+        "core_product_or_service": "Lawn mowing, trimming, landscaping, and snow and ice removal services.",
+        "target_customer": "Residential and commercial property owners.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states on its profile that it provides lawn and landscape services to both residential and commercial properties.",
+        "sales_questions": [
+          "How do you currently manage your commercial property maintenance scheduling to ensure consistent service across multiple sites?",
+          "Are you looking to expand your service offerings for commercial clients, such as adding specialized snow and ice management or large-scale landscaping projects?",
+          "What are the biggest operational challenges you face when scaling your lawn care services for commercial contracts compared to residential accounts?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:43"
+    },
+    {
+      "lead": "Sunrise Plumbing & Drain Services – Tampa FL",
+      "brief": {
+        "company_overview": "Sunrise Plumbing & Drain Services provides comprehensive plumbing, drain cleaning, and sewer repair solutions for residential and commercial properties. They specialize in emergency repairs, fixture installations, repiping, and ongoing maintenance contracts.",
+        "core_product_or_service": "Plumbing, drain cleaning, sewer repair, and commercial plumbing maintenance services.",
+        "target_customer": "Residential homeowners and commercial property owners.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states that it provides plumbing and maintenance services for both residential and commercial properties.",
+        "sales_questions": [
+          "How do you currently manage plumbing maintenance schedules for your commercial properties to prevent emergency downtime?",
+          "Are you looking for a partner to handle recurring backflow prevention testing and compliance for your business locations?",
+          "What are the biggest challenges you face with your current plumbing infrastructure, such as aging pipes or water quality issues, in your commercial facilities?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:39"
+    },
+    {
+      "lead": "Joe's Backyard Landscaping – Phoenix AZ",
+      "brief": {
+        "company_overview": "Joe's Backyard Landscaping (often referenced as 'that guy Joe's landscape' or similar variations in Phoenix) provides residential landscaping, lawn care, and yard maintenance services.",
+        "core_product_or_service": "Lawn care, yard waste cleanup, and general landscaping maintenance.",
+        "target_customer": "Residential homeowners.",
+        "is_b2b_lead": false,
+        "qualification_reason": "The company is a consumer-facing home services provider focused on residential lawn care, landscaping, and maintenance.",
+        "sales_questions": [
+          "What is your current process for managing and scheduling recurring residential maintenance routes?",
+          "Are you currently using any software to track equipment maintenance or crew productivity across your service areas?",
+          "How do you currently handle lead generation and customer communication for your landscaping projects?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:36"
+    },
+    {
+      "lead": "BrightPlay Turf – Artificial Turf & Landscaping, Chicago IL",
+      "brief": {
+        "company_overview": "BrightPlay Turf is a Chicago-based company that specializes in the design and installation of custom artificial turf solutions for both residential and commercial properties.",
+        "core_product_or_service": "Professional artificial turf installation and landscaping services.",
+        "target_customer": "Homeowners, businesses, property managers, schools, and organizations requiring outdoor or indoor synthetic turf installations.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states it works with commercial clients, property managers, and organizations to install artificial turf for schools, playgrounds, and office landscapes.",
+        "sales_questions": [
+          "What specific types of high-traffic commercial projects, such as playgrounds or corporate rooftops, are you currently prioritizing for turf installation?",
+          "How do you currently manage the procurement process for large-scale commercial surfacing projects, and what are your primary criteria for selecting an installation partner?",
+          "Are you looking for a long-term maintenance partner for your existing commercial turf installations, or are you primarily focused on new project development?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:13:31"
+    },
+    {
+      "lead": "https://www.piedmontmoving.com",
+      "brief": {
+        "company_overview": "Piedmont Moving Systems is a Silicon Valley-based logistics and transportation company that specializes in the secure storage and movement of high-value commercial assets. They provide specialized logistics solutions for industries including healthcare, biotech, technology, hospitality, and retail.",
+        "core_product_or_service": "Specialized commercial logistics, high-value asset transportation, and secure warehousing services.",
+        "target_customer": "Commercial businesses, including healthcare facilities, biotech firms, technology companies, hospitality businesses, and retail organizations.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states they provide logistics and moving services tailored to the needs of local businesses and commercial projects.",
+        "sales_questions": [
+          "How are you currently managing the logistics and storage for your high-value equipment or sensitive tech assets during facility relocations or expansions?",
+          "What are the biggest pain points you face when coordinating the final-mile delivery and installation of specialized equipment for your commercial projects?",
+          "Are you looking to optimize your current supply chain or warehousing footprint in the Bay Area to better support your upcoming project pipeline?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:07:34"
+    },
+    {
+      "lead": "https://www.bostonplumbing.com",
+      "brief": {
+        "company_overview": null,
+        "core_product_or_service": null,
+        "target_customer": null,
+        "is_b2b_lead": false,
+        "qualification_reason": "The lead could not be researched as no website content was provided and Google Search is unavailable.",
+        "sales_questions": [
+          "N/A",
+          "N/A",
+          "N/A"
+        ]
+      },
+      "updated_at": "2026-12-09 10:07:25"
+    },
+    {
+      "lead": "https://www.redtruckbakery.com",
+      "brief": {
+        "company_overview": "The Classic Catering People is a full-service catering company based in Baltimore that manages event logistics, menu development, and staffing for a variety of occasions.",
+        "core_product_or_service": "Full-service event catering, including menu planning, rentals, linens, table settings, and event staff management.",
+        "target_customer": "Corporate clients, including large corporations, small startups, and government contractors, as well as nonprofit organizations and private individuals.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states they provide catering services for corporate meetings, nonprofit galas, and various business entities ranging from startups to government contractors.",
+        "sales_questions": [
+          "How do you currently manage the coordination of third-party vendors like rental companies and linen suppliers for your larger corporate events?",
+          "What are the primary challenges you face when scaling catering services for high-stakes corporate banquets versus smaller internal team meetings?",
+          "Are you looking to integrate more sustainable or locally sourced menu options to align with the corporate social responsibility goals of your business clients?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:07:23"
+    },
+    {
+      "lead": "https://www.denverlockandsafe.com",
+      "brief": {
+        "company_overview": "Denver Lock And Safe is a locksmith firm based in Denver, Colorado, providing a range of lock and key services including installation, repair, and maintenance.",
+        "core_product_or_service": "Locksmith services including lock installation, repair, rekeying, master key systems, and emergency lockout assistance.",
+        "target_customer": "Automotive, residential, and commercial clients in the Denver, CO area.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly lists commercial locksmith services, including master and sub-master key systems and emergency exit lock setups for business facilities.",
+        "sales_questions": [
+          "How do you currently manage the procurement of high-security locks and hardware for your commercial client projects?",
+          "What are the biggest logistical challenges your mobile team faces when servicing large-scale commercial accounts in the Denver area?",
+          "Are you looking to expand your commercial service offerings, such as integrated access control or advanced electronic security systems, to better compete for enterprise contracts?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:06:51"
+    },
+    {
+      "lead": "https://www.centraltexasbarkery.com",
+      "brief": {
+        "company_overview": null,
+        "core_product_or_service": null,
+        "target_customer": null,
+        "is_b2b_lead": false,
+        "qualification_reason": "The lead could not be researched as no website content was provided and Google Search is unavailable.",
+        "sales_questions": [
+          "N/A",
+          "N/A",
+          "N/A"
+        ]
+      },
+      "updated_at": "2026-12-09 10:06:07"
+    },
+    {
+      "lead": "https://www.springhilllandscaping.com",
+      "brief": {
+        "company_overview": "King of the Hill (Spring Hill Landscaping) provides comprehensive landscaping, lawn maintenance, and debris removal services. They serve both residential and commercial properties in Central Florida.",
+        "core_product_or_service": "Lawn maintenance, landscape design, sod installation, tree and shrub care, fencing, and dumpster rental services.",
+        "target_customer": "Residential homeowners and commercial property owners.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly states they provide services for commercial properties and market themselves as a commercial property maintenance company.",
+        "sales_questions": [
+          "What is the current scale of your commercial property portfolio in Central Florida that requires ongoing landscaping and maintenance?",
+          "Are you currently looking to consolidate your landscaping and debris removal vendors into a single service provider?",
+          "How do you currently manage the scheduling and quality assurance for your commercial property maintenance needs across multiple sites?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:06:04"
+    },
+    {
+      "lead": "https://www.houstonroofingonline.com",
+      "brief": {
+        "company_overview": "Houston Roofing & Construction is a roofing contractor that provides installation, repair, and inspection services for residential, commercial, and multifamily properties. They focus on system-based approaches and in-house project management to ensure long-term performance.",
+        "core_product_or_service": "Roofing services including replacement, repair, and inspections for asphalt, metal, and flat/low-slope commercial roofing systems.",
+        "target_customer": "Houston-area homeowners, commercial property owners, and managers of multifamily properties like apartments and townhomes.",
+        "is_b2b_lead": true,
+        "qualification_reason": "The company explicitly markets and provides commercial roofing services for commercial properties and multifamily buildings.",
+        "sales_questions": [
+          "How do you currently manage the coordination between your in-house project managers and the specialized commercial crews on large-scale multifamily or commercial projects?",
+          "What specific criteria do you use to determine whether a commercial client should pursue a full roof replacement versus continued repairs or coatings?",
+          "How are you currently differentiating your 'system-first' approach when competing against other commercial roofing contractors for large property management contracts in the Houston area?"
+        ]
+      },
+      "updated_at": "2026-12-09 10:05:55"
+    }
+  ],
+  "total": 15,
+  "saved": 15,
+  "b2b": 11
+}
