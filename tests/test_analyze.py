@@ -17,11 +17,24 @@ from app.api.v1.endpoints import leads
 from app.models.sales_brief import SalesBrief
 
 BRIEF = SalesBrief(
-    is_b2b_lead=True, qualification_reason='Sells to businesses.', sales_questions=['a', 'b', 'c']
+    company_overview='Sells to businesses.',
+    is_b2b_lead=True,
+    qualification_reason='Sells to businesses.',
+    sales_questions=['a', 'b', 'c'],
 )
+# What the model returns when it finds nothing about the company: every descriptive field empty.
+EMPTY = SalesBrief(
+    is_b2b_lead=False, qualification_reason='Company not found.', sales_questions=['N/A'] * 3
+)
+_calls: dict[str, int] = {}
 
 
 async def fake_analyze_lead(lead: str) -> SalesBrief:
+    if lead == 'empty':
+        return EMPTY
+    if lead == 'flip':  # found on the first run, nothing found on the second
+        _calls[lead] = _calls.get(lead, 0) + 1
+        return BRIEF if _calls[lead] == 1 else EMPTY
     if lead == 'quota':
         raise APIError(
             429, {'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED', 'message': 'quota hit'}}
@@ -57,6 +70,31 @@ def test_analyze():
         # Only the successful lead is stored, once.
         assert [s['lead'] for s in saved] == ['ok']
         assert saved[0]['brief']['is_b2b_lead'] is True and saved[0]['updated_at']
+
+
+def test_unresearched_not_saved():
+    leads.analyze_lead = fake_analyze_lead
+    with tempfile.TemporaryDirectory() as tmp:
+        settings.DB_PATH = str(Path(tmp) / 'sqlite.db')
+        with TestClient(app) as client:
+
+            def post(*names):
+                return client.post('/api/v1/analyze', json={'leads': list(names)}).json()
+
+            def saved():
+                return client.get('/api/v1/results').json()['items']
+
+            # Nothing found: reported with the model's reason, no brief, nothing stored.
+            assert post('empty') == [
+                {'lead': 'empty', 'status': 'unresearched', 'brief': None, 'error': 'Company not found.'}
+            ]
+            assert saved() == []
+
+            # A later "nothing found" must not overwrite the good brief saved earlier.
+            assert post('flip')[0]['status'] == 'success'
+            assert post('flip')[0]['status'] == 'unresearched'
+            assert [s['lead'] for s in saved()] == ['flip']
+            assert saved()[0]['brief']['company_overview'] == 'Sells to businesses.'
 
 
 def test_results_pagination():
@@ -100,5 +138,6 @@ def test_results_pagination():
 
 if __name__ == '__main__':
     test_analyze()
+    test_unresearched_not_saved()
     test_results_pagination()
     print('ok')

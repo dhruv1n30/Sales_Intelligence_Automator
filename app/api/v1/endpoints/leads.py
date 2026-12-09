@@ -27,6 +27,11 @@ async def _analyze_one(lead: str) -> LeadResult:
             logger.exception(f'Brief generation failed for {lead!r}')
             return LeadResult(lead=lead, status='error', error=f'{type(e).__name__}: {e}')
 
+    # Nothing found about the company: not a brief worth keeping, and saving it would overwrite an
+    # earlier good brief for the same lead. Reported with the model's reason instead.
+    if not brief.researched:
+        return LeadResult(lead=lead, status='unresearched', error=brief.qualification_reason)
+
     # Only successful briefs are stored (errors are transient, e.g. quota). A DB failure must not
     # throw away a brief we already paid for, so it is logged and the brief is still returned.
     try:

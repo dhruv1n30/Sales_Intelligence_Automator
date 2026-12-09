@@ -308,7 +308,9 @@ async function analyze(lead) {
       body: JSON.stringify({ leads: [lead] }),
     });
     if (!r.ok) return { status: 'error', error: `HTTP ${r.status}: ${await r.text()}` };
-    return (await r.json())[0];
+    const res = (await r.json())[0];
+    // Nothing was found and nothing was saved: show it like a failed row (reason, Try again) instead of a brief.
+    return res.status === 'unresearched' ? { ...res, status: 'error', error: `Could not be researched: ${res.error}` } : res;
   } catch (e) {
     return { status: 'error', error: String(e) };
   }
