@@ -18,13 +18,15 @@ class SalesBrief(BaseModel):
         None, description='Who the company sells to (homeowners, businesses, ...).'
     )
     is_b2b_lead: bool = Field(
-        description='True only if the content shows the company sells to other businesses.'
+        description='True only if the sources show the company sells to other businesses.'
     )
     qualification_reason: str = Field(
         description='One sentence of evidence behind the B2B decision.'
     )
     sales_questions: list[str] = Field(
-        description='Exactly three specific discovery questions for a sales rep.'
+        min_length=3,
+        max_length=3,
+        description='Exactly three specific discovery questions for a sales rep.',
     )
 
 

@@ -1,7 +1,9 @@
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from loguru import logger
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.api.v1.router import router
@@ -27,3 +29,7 @@ app.include_router(router, prefix='/api/v1')
 @app.get('/health', tags=['Health'])
 async def health_check():
     return {'status': 'healthy', 'service': 'sales_intelligence_automator'}
+
+
+# Web UI. Keep this LAST: a mount at '/' matches everything registered after it.
+app.mount('/', StaticFiles(directory=Path(__file__).parent / 'static', html=True), name='ui')

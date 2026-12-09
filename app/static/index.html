@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Intelligence Automator</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  textarea { width: 100%; height: 10rem; font: inherit; padding: .5rem; box-sizing: border-box; }
+  .row { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; flex-wrap: wrap; }
+  button { font: inherit; padding: .4rem 1.2rem; cursor: pointer; }
+  .card { border: 1px solid #ccc; border-radius: 6px; padding: .5rem 1rem; margin: 1rem 0; }
+  .card h3 { margin: .5rem 0; word-break: break-word; }
+  .badge { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; font-weight: 600; color: #fff; }
+  .yes { background: #1a7f37; }
+  .no { background: #6e7781; }
+  .err { color: #b42318; font-weight: 600; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1>Sales Intelligence Automator</h1>
+<label for="leads">One lead per line: a website URL or a company name.</label>
+<textarea id="leads" placeholder="https://www.example.com&#10;Acme Roofing &amp; Construction, Dallas TX"></textarea>
+<div class="row">
+  <label>Or upload a .txt/.csv (one lead per line): <input type="file" id="file" accept=".txt,.csv"></label>
+  <button id="run">Run analysis</button>
+  <span id="status" aria-live="polite"></span>
+</div>
+<div id="results"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// All LLM output goes in via textContent (never innerHTML): it is untrusted web-derived text.
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+
+async function analyze(lead) {
+  try {
+    const r = await fetch('/api/v1/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leads: [lead] }),
+    });
+    if (!r.ok) return { lead, status: 'error', error: `HTTP ${r.status}: ${await r.text()}` };
+    return (await r.json())[0];
+  } catch (e) {
+    return { lead, status: 'error', error: String(e) };
+  }
+}
+
+function card({ lead, status, brief, error }) {
+  const c = el('section', null, 'card');
+  c.append(el('h3', lead));
+  if (status === 'error') {
+    c.append(el('p', error, 'err'));
+    return c;
+  }
+  c.append(el('span', brief.is_b2b_lead ? 'B2B lead: Yes' : 'B2B lead: No', 'badge ' + (brief.is_b2b_lead ? 'yes' : 'no')));
+  c.append(el('p', brief.qualification_reason));
+  for (const [label, key] of [
+    ['Company overview', 'company_overview'],
+    ['Core product / service', 'core_product_or_service'],
+    ['Target customer', 'target_customer'],
+  ]) {
+    const p = el('p');
+    p.append(el('strong', label + ': '), brief[key] ?? 'Not found in sources');
+    c.append(p);
+  }
+  c.append(el('strong', 'Sales questions'));
+  const ol = el('ol');
+  brief.sales_questions.forEach((q) => ol.append(el('li', q)));
+  c.append(ol);
+  return c;
+}
+
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (f) $('leads').value = (await f.text()).trim();
+});
+
+$('run').addEventListener('click', async () => {
+  const leads = [...new Set($('leads').value.split('\n').map((s) => s.trim()).filter(Boolean))];
+  if (!leads.length) {
+    $('status').textContent = 'Enter at least one lead.';
+    return;
+  }
+  $('run').disabled = true;
+  $('results').replaceChildren();
+  for (const [i, lead] of leads.entries()) {
+    $('status').textContent = `Analyzing ${i + 1} of ${leads.length}…`;
+    $('results').append(card(await analyze(lead)));
+  }
+  $('status').textContent = `Done: ${leads.length} lead(s).`;
+  $('run').disabled = false;
+});
+</script>
+</body>
+</html>

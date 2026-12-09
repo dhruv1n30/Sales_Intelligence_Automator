@@ -8,6 +8,7 @@ dependencies = [
     "fastapi[standard]",
     "pydantic-settings",
     "loguru",
+    "google-genai>=3.8.0",
 ]
 
 [tool.fastapi]
